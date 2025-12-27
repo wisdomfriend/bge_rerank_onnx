@@ -1,0 +1,30 @@
+version: '3.8'
+
+services:
+  bge-reranker:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: bge-reranker-service
+    ports:
+      - "${BGE_RERANK_PORT:-7860}:7860"
+    environment:
+      - BGE_RERANK_HOST=0.0.0.0
+      - BGE_RERANK_PORT=7860
+      - BGE_RERANK_MODEL_PATH=/app/models/bge-reranker-base/model.onnx
+      - BGE_RERANK_TOKENIZER_PATH=/app/models/bge-reranker-base
+      - BGE_RERANK_WORKERS=1
+      - BGE_RERANK_MAX_SEQUENCE_LENGTH=512
+      - BGE_RERANK_LOG_LEVEL=INFO
+      - BGE_RERANK_HIP_INDEX=0
+    volumes:
+      - ./models:/app/models:ro
+      - ./logs:/app/logs
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD", "python", "-c", "import requests; requests.get('http://localhost:7860/health', timeout=5)"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 40s
+
